@@ -19,7 +19,13 @@ def load_sales_data(csv_path: Path) -> pd.DataFrame:
     # Parse date column explicitly and sort chronologically
     df = pd.read_csv(csv_path)
     df["date"] = pd.to_datetime(df["date"])
-    return df.sort_values("date").reset_index(drop=True)
+    df =  df.sort_values("date").reset_index(drop=True)
+
+    assert df["date"].is_unique, "Duplicate dates found in raw sales data. "
+    assert df["units_sold"].notna().all(), "Missing values found in units_sold. "
+
+    return df 
+
 
 def summarize_sales_patterns(df: pd.DataFrame) -> None:
     """
@@ -29,6 +35,7 @@ def summarize_sales_patterns(df: pd.DataFrame) -> None:
         df: Chronologically sorted daily sales DataFrame.
     """
     print(f"Date Range: {df['date'].min().date()} to {df['date'].max().date()}")
+    print(f"Total Records: {len(df)}")
     print(f"Overall Mean Daily Units Sold: {df['units_sold'].mean():.2f}\n")
 
     # Compare average units sold across calendar years to check trend
@@ -38,25 +45,25 @@ def summarize_sales_patterns(df: pd.DataFrame) -> None:
 
     # Inspect weekly seasonality across days of the week
     day_order = [
+        "Sunday",
         "Monday",
         "Tuesday",
         "Wednesday",
         "Thursday",
         "Friday",
         "Saturday",
-        "Sunday",
     ]
     dow_summary = (
         df.groupby(df["date"].dt.day_name())["units_sold"]
-        .mean()
+        .agg(["mean", "std", "min", "max"])
         .reindex(day_order)
     )
     print("\n--- Mean Units Sold by Day of Week ---")
     print(dow_summary.round(2))
 
     # Compare sales on promotional vs. non-promotional days
-    promo_summary = df.groupby("promo_flag")["units_sold"].agg(["count", "mean"])
-    print("\n--- Mean Units Sold by Promo Flag ---")
+    promo_summary = df.groupby("promo_flag")["units_sold"].agg(["count", "mean", "std"])
+    print("\n--- Units Sold Summary by Promo Flag ---")
     print(promo_summary.round(2))
 
 

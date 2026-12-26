@@ -18,7 +18,20 @@ def load_sorted_sales(csv_path: Path) -> pd.DataFrame:
     """
     df = pd.read_csv(csv_path)
     df["date"] = pd.to_datetime(df["date"])
-    return df.sort_values("date").reset_index(drop=True)
+    df = df.sort_values("date").reset_index(drop=True)
+
+    if not df["date"].is_unique:
+        raise ValueError("Duplicate dates found in raw sales data.")
+    if df["units_sold"].isna().any():
+        raise ValueError("Missing values found in units_sold.")
+
+    # Fail loudly if any calendar day is missing so lag and rolling windows stay aligned
+    gaps = df["date"].diff().dropna()
+    if not (gaps == pd.Timedelta(days=1)).all():
+        raise ValueError("Non-daily date gaps detected in sales data.")
+    
+    return df
+
 
 def create_time_series_features(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -47,8 +60,15 @@ def create_time_series_features(df: pd.DataFrame) -> pd.DataFrame:
     )
 
     # Drop initial rows where lag/rolling windows are incomplete
-    return featured.dropna().reset_index(drop=True)
+    featured = featured.dropna().reset_index(drop=True)
+    
+    expected_rows = len(df) - 7
+    if len(featured) != expected_rows:
+        raise ValueError(
+            f"Unexpected row count after lag drop: expected {expected_rows}, got {len(featured)}."
+        )
 
+    return featured 
 
 def main() -> None:
     """

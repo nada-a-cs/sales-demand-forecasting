@@ -22,7 +22,14 @@ def load_featured_sales(csv_path: Path) -> pd.DataFrame:
     """
     df = pd.read_csv(csv_path)
     df["date"] = pd.to_datetime(df["date"])
-    return df.sort_values("date").reset_index(drop=True)
+    df = df.sort_values("date").reset_index(drop=True)
+
+    if not df["date"].is_unique:
+        raise ValueError("Duplicate dates found in featured sales data.")
+    if df.isna().any().any():
+        raise ValueError("Missing values found in featured sales data.")
+
+    return df
 
 def evaluate_predictions(y_true: pd.Series, y_pred: np.ndarray) -> dict[str, float]:
     """
@@ -80,10 +87,17 @@ def main() -> None:
         {"Model": "Random Forest Regressor", **evaluate_predictions(y_test, rf_preds)},
     ])
 
+    # Print naive reference metrics for context without altering model selection
+    naive_lag1_metrics = evaluate_predictions(y_test, x_test["lag_1"].to_numpy())
+    naive_lag7_metrics = evaluate_predictions(y_test, x_test["lag_7"].to_numpy())
+
     print(f"Train Period: {train_df['date'].min().date()} to {train_df['date'].max().date()} ({len(train_df)} days)")
     print(f"Test Period:  {test_df['date'].min().date()} to {test_df['date'].max().date()} ({len(test_df)} days)\n")
     print("--- Forecast Evaluation on Test Set ---")
     print(results.round(4).to_string(index=False))
+    print("\n--- Reference Naive Baselines (Display Only) ---")
+    print(f"Naive (lag_1):          {naive_lag1_metrics}")
+    print(f"Seasonal Naive (lag_7): {naive_lag7_metrics}")
 
 
 if __name__ == "__main__":

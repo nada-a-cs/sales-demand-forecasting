@@ -17,6 +17,7 @@ sales-demand-forecasting/
 │   ├── 03_feature_engineering.py
 │   ├── 04_train_forecast.py
 │   └── 05_export_forecasts.py
+│   └── 06_audit_forecasts.py
 ├── sql/
 │   └── forecast_analysis.sql
 ├── outputs/
@@ -33,6 +34,7 @@ sales-demand-forecasting/
 3. **Feature Engineering (`scripts/03_feature_engineering.py`):** Builds calendar features (`day_of_week`, `month`, `is_weekend`), lag features (`lag_1`, `lag_7`), and leak-free `rolling_mean_7` using `.shift(1)` prior to `.rolling(7).mean()`, producing `723` rows across `10` columns in `data/processed/sales_features.csv`.
 4. **Chronological Model Evaluation (`scripts/04_train_forecast.py`):** Uses a strict `80/20` time split (`578` train days, `145` test days) with zero shuffling and compares `Ridge` regression against `RandomForestRegressor` using `MAE`, `RMSE`, and `MAPE`.
 5. **Forecast Export (`scripts/05_export_forecasts.py`):** Fits the best model (`Ridge`) on the training window and exports `actual_units`, `predicted_units`, `error`, and `abs_error` for all `145` test days to `outputs/sales_forecasts.csv`.
+6. **Error Auditing (`scripts/06_audit_forecasts.py` & `sql/forecast_analysis.sql`):** Loads `outputs/sales_forecasts.csv` into an in-memory SQLite database and executes the SQL audit queries (overall accuracy, CTE error bucketing, `RANK()` deviation ranking, and 7-day rolling MAE).
 
 ## Key Results
 
@@ -52,4 +54,8 @@ python scripts/02_eda_sales.py
 python scripts/03_feature_engineering.py
 python scripts/04_train_forecast.py
 python scripts/05_export_forecasts.py
+python scripts/06_audit_forecasts.py
 ```
+
+## Limitations & Next Steps
+Synthetic single-series data; production rollouts should add TimeSeriesSplit, wrap Ridge scaling inside a Pipeline, and pair SQL error-drift checks with input-distribution monitoring and run_id metadata.

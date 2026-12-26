@@ -19,7 +19,15 @@ def load_featured_sales(csv_path: Path) -> pd.DataFrame:
     """
     df = pd.read_csv(csv_path)
     df["date"] = pd.to_datetime(df["date"])
-    return df.sort_values("date").reset_index(drop=True)
+    df = df.sort_values("date").reset_index(drop=True)
+
+    if not df["date"].is_unique:
+        raise ValueError("Duplicate dates found in featured sales data.")
+    if df.isna().any().any():
+        raise ValueError("Missing values found in featured sales data.")
+
+    return df
+
 
 def main() -> None:
     """
@@ -66,4 +74,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-  
